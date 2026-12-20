@@ -1,0 +1,21 @@
+name: Publish signed APK
+on:
+  push:
+    tags: ['v0.1.0']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat apk-parts/*.txt | base64 -d > PulseCore.apk
+          sha256sum -c SHA256SUMS
+          gh release upload v0.1.0 PulseCore.apk --clobber
