@@ -10,6 +10,7 @@ import org.json.*;
 import okhttp3.*;
 
 public class Pulse extends Service {
+ static volatile boolean running;
  static volatile String pending,state="Остановлено",activity="Нет активности";
  String key,foreground="",sent="";
  long last;
@@ -23,6 +24,7 @@ public class Pulse extends Service {
   if(i==null||"stop".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
   disconnect();key=pending;pending=null;
   if(key==null){stopSelf();return START_NOT_STICKY;}
+  running=true;
   NotificationManager nm=getSystemService(NotificationManager.class);
   nm.createNotificationChannel(new NotificationChannel("pulse","Активность",NotificationManager.IMPORTANCE_LOW));
   PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Pulse.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
@@ -93,5 +95,5 @@ public class Pulse extends Service {
   if(client!=null){client.connectionPool().evictAll();client=null;}
   key=null;ready=false;foreground="";last=0;
  }
- public void onDestroy(){disconnect();if(!state.startsWith("Discord отклонил"))state="Остановлено";activity="Нет активности";super.onDestroy();}
+ public void onDestroy(){running=false;disconnect();if(!state.startsWith("Discord отклонил"))state="Остановлено";activity="Нет активности";super.onDestroy();}
 }
