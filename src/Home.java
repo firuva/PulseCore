@@ -13,7 +13,7 @@ public class Home extends Activity {
  LinearLayout col;
  Updates updates;
  TextView info;
- EditText token;
+ int attempt;
  SharedPreferences prefs;
  Handler h=new Handler(Looper.getMainLooper());
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -46,15 +46,14 @@ public class Home extends Activity {
   ScrollView sc=new ScrollView(this);sc.setBackgroundColor(bg);col=new LinearLayout(this);col.setOrientation(1);col.setPadding(dp(16),dp(14),dp(16),dp(26));sc.addView(col);setContentView(sc);
   LinearLayout root=col;text("◈   PulseCore",24,mint);
   section(root,"Вход в Discord");login=col;
-  text("Показывай в профиле, что слушаешь, смотришь или запускаешь.",15,gray);
-  token=new EditText(this);token.setHint("Личный токен Discord");token.setSingleLine();token.setInputType(129);token.setSaveEnabled(false);token.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);col.addView(token);
-  text("Неофициальный вход. Discord запрещает автоматизацию личных аккаунтов и может заблокировать аккаунт. Токен не сохраняется на диск.",13,gray);
-  button("Войти",mint,v->{String t=token.getText().toString().trim();if(t.isEmpty()){toast("Введи токен");return;}token.setText("");begin(t);});
+  text("Вход через Discord подтвердит твой профиль. Активность пока видна только на телефоне.",15,gray);
+  button("Войти через Discord",mint,v->Auth.start(this));
+  text("Настроить OAuth2",13,gray).setOnClickListener(v->Auth.setup(this));
   TextView demo=text("Попробовать без входа",15,mint);demo.setGravity(Gravity.CENTER);demo.setOnClickListener(v->begin(""));
   section(root,"Моя активность");dash=col;
   mode=text("",14,mint);info=text("",21,-1);summary=text("",14,gray);
   button("Настройки",card,v->page(setup));
-  TextView exit=text("Остановить и выйти",14,gray);exit.setGravity(Gravity.CENTER);exit.setOnClickListener(v->{Pulse.pending=null;stopService(new Intent(this,Pulse.class));page(login);});
+  TextView exit=text("Остановить и выйти",14,gray);exit.setGravity(Gravity.CENTER);exit.setOnClickListener(v->{attempt++;Auth.state=Auth.proof=null;Pulse.pending=null;stopService(new Intent(this,Pulse.class));page(login);});
   section(root,"Настройки");setup=col;
   button("Выбрать приложения",mint,v->select());
   text("Для треков и видео нужен доступ к уведомлениям. На Android Go он может быть недоступен.",14,gray);
@@ -63,13 +62,13 @@ public class Home extends Activity {
   button("Статистика использования",card,v->settings(Settings.ACTION_USAGE_ACCESS_SETTINGS));
   updates=new Updates(this,root);
   button("К активности",card,v->page(dash));
-  col=root;page(Pulse.running?dash:login);
+  col=root;page(Pulse.running?dash:login);Auth.receive(this,getIntent());
  }
+ protected void onNewIntent(Intent i){super.onNewIntent(i);Auth.receive(this,i);}
  public void onBackPressed(){if(setup.getVisibility()==View.VISIBLE)page(dash);else super.onBackPressed();}
  void begin(String t){
-  ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(token.getWindowToken(),0);
   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);
-  Pulse.pending=t;Pulse.state=t.isEmpty()?"Предпросмотр":"Подключение…";startForegroundService(new Intent(this,Pulse.class));page(dash);
+  attempt++;Auth.state=Auth.proof=null;Pulse.pending=t;Pulse.state="Только на телефоне";startForegroundService(new Intent(this,Pulse.class));page(dash);
  }
  void select(){
   PackageManager pm=getPackageManager();TreeMap<String,String> names=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -85,7 +84,6 @@ public class Home extends Activity {
   mode.setText(Pulse.state);info.setText(Pulse.activity);
   int n=prefs.getStringSet("apps",Collections.emptySet()).size();
   summary.setText(n==0?"Выбери приложения в настройках, чтобы начать.":"Выбрано приложений: "+n);
-  if(!Pulse.running&&Pulse.state.startsWith("Discord отклонил")&&login.getVisibility()!=View.VISIBLE){page(login);toast(Pulse.state);}
   h.postDelayed(this,1200);
  }};
  protected void onResume(){super.onResume();updates.refresh(false);tick.run();}
