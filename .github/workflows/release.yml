@@ -1,7 +1,7 @@
 name: Publish signed APK
 on:
   push:
-    tags: ['v0.2.1']
+    tags: ['v0.2.2']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,4 +18,4 @@ jobs:
         run: |
           cat apk-parts/*.txt | base64 -d > PulseCore.apk
           sha256sum -c SHA256SUMS
-          gh release upload v0.2.1 PulseCore.apk --clobber
+          gh release upload v0.2.2 PulseCore.apk --clobber

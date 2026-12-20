@@ -2,27 +2,19 @@ package app.pulsecore.mobile;
 import android.content.*;
 import android.net.Uri;
 import android.util.Base64;
-import android.widget.EditText;
-import android.app.AlertDialog;
+
+
 import java.security.*;
 import okhttp3.*;
 import org.json.JSONObject;
 final class Auth {
  static final String URI="app.pulsecore.mobile://oauth/callback";
- static String proof,state,id;
+ static final String id="1584039009070485536";
+ static String proof,state;
  static long expires;
  static String encode(byte[] b){return Base64.encodeToString(b,11);}
  static String random(){byte[] b=new byte[32];new SecureRandom().nextBytes(b);return encode(b);}
- static void setup(Home h){
-  EditText f=new EditText(h);f.setInputType(2);f.setHint("Application ID");f.setText(h.prefs.getString("oauth_id",""));
-  new AlertDialog.Builder(h).setTitle("Discord OAuth2").setMessage("Только публичный Application ID. Не вводи пароль или токен. Адрес возврата:\n"+URI).setView(f).setPositiveButton("Сохранить",(d,i)->{
-   String s=f.getText().toString().trim();if(!s.matches("[0-9]{15,21}")){h.toast("Нужен числовой Application ID");return;}
-   h.prefs.edit().putString("oauth_id",s).apply();start(h);
-  }).setNegativeButton("Назад",null).show();
- }
  static void start(Home h){
-  id=h.prefs.getString("oauth_id","");
-  if(id.isEmpty()){setup(h);return;}
   try{
    state=random();proof=random();expires=android.os.SystemClock.elapsedRealtime()+600000;
    String hash=encode(MessageDigest.getInstance("SHA-256").digest(proof.getBytes("US-ASCII")));

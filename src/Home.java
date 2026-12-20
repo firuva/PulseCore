@@ -48,7 +48,6 @@ public class Home extends Activity {
   section(root,"Вход в Discord");login=col;
   text("Вход через Discord подтвердит твой профиль. Активность пока видна только на телефоне.",15,gray);
   button("Войти через Discord",mint,v->Auth.start(this));
-  text("Настроить OAuth2",13,gray).setOnClickListener(v->Auth.setup(this));
   TextView demo=text("Попробовать без входа",15,mint);demo.setGravity(Gravity.CENTER);demo.setOnClickListener(v->begin(""));
   section(root,"Моя активность");dash=col;
   mode=text("",14,mint);info=text("",21,-1);summary=text("",14,gray);
